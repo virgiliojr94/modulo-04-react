@@ -6,10 +6,10 @@ const BemVindo = ({ nomeUsuario, totalHabitos }) => {
     : 'Nenhum hábito cadastrado ainda. Que tal começar?'
 
   return (
-    <div>
+    <>
       <h2>Olá, {nomeFormatado}!</h2>
       <p>{mensagem}</p>
-    </div>
+    </>
   )
 }
 
