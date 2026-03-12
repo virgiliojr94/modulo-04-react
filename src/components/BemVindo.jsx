@@ -13,4 +13,5 @@ const BemVindo = ({ nomeUsuario, totalHabitos }) => {
   )
 }
 
+
 export default BemVindo
