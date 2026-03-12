@@ -24,3 +24,4 @@ function HabitCard({ titulo, meta, ativo = true, diasFeitos = 0, categoria = 'Ge
 }
 
 export default HabitCard
+
