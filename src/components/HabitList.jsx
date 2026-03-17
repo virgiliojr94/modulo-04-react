@@ -1,52 +1,117 @@
 // src/components/HabitList.jsx
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import HabitCard from './HabitCard'
 
-function HabitList() {
-  const [habits, setHabits] = useState([
-    { id: 1, nome: 'Exercício',  descricao: 'Treino de força',    meta: 5, ativo: true,  diasFeitos: 5 },
-    { id: 2, nome: 'Leitura',    descricao: 'Livro ou artigo',    meta: 7, ativo: true,  diasFeitos: 3 },
-    { id: 3, nome: 'Meditação',  descricao: 'Respiração e foco',  meta: 7, ativo: false, diasFeitos: 0 },
-    { id: 4, nome: 'Hidratação', descricao: 'Beber 2L de água',   meta: 7, ativo: true,  diasFeitos: 6 },
-  ])
+const STORAGE_KEY = 'my-daily-habits'
 
-  const [novoNome,      setNovoNome]      = useState('')
-  const [novaDescricao, setNovaDescricao] = useState('')
-  const [novaCategoria, setNovaCategoria] = useState('')
-  const [novaMeta,      setNovaMeta]      = useState(7)
+const INITIAL_HABITS = [
+  { id: 1, nome: 'Exercício',  descricao: 'Treino de força',    categoria: 'Saúde',     meta: 5, ativo: true,  diasFeitos: 5 },
+  { id: 2, nome: 'Leitura',    descricao: 'Livro ou artigo',    categoria: 'Estudos',   meta: 7, ativo: true,  diasFeitos: 3 },
+  { id: 3, nome: 'Meditação',  descricao: 'Respiração e foco',  categoria: 'Bem-estar', meta: 7, ativo: false, diasFeitos: 0 },
+  { id: 4, nome: 'Hidratação', descricao: 'Beber 2L de água',   categoria: 'Saúde',     meta: 7, ativo: true,  diasFeitos: 6 },
+]
+
+const INITIAL_FORM = {
+  novoNome: '',
+  novaDescricao: '',
+  novaCategoria: '',
+  novaMeta: '7',
+}
+
+const normalizeHabit = (habit) => ({
+  id: habit.id,
+  nome: habit.nome ?? '',
+  descricao: habit.descricao ?? '',
+  categoria: habit.categoria ?? 'Geral',
+  meta: Number(habit.meta) || 7,
+  ativo: habit.ativo ?? true,
+  diasFeitos: Number(habit.diasFeitos) || 0,
+})
+
+function HabitList() {
+  const [habits, setHabits] = useState(() => {
+    const storedHabits = localStorage.getItem(STORAGE_KEY)
+
+    if (!storedHabits) {
+      return INITIAL_HABITS
+    }
+
+    try {
+      const parsedHabits = JSON.parse(storedHabits)
+
+      if (!Array.isArray(parsedHabits)) {
+        return []
+      }
+
+      return parsedHabits.map(normalizeHabit)
+    } catch {
+      return []
+    }
+  })
+
+  const [form, setForm] = useState(INITIAL_FORM)
+  const [erroNome, setErroNome] = useState('')
+  const nomeInputRef = useRef(null)
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(habits))
+  }, [habits])
+
+  const handleChange = (event) => {
+    const { name, value } = event.target
+
+    setForm((currentForm) => ({
+      ...currentForm,
+      [name]: value,
+    }))
+
+    if (name === 'novoNome') {
+      const trimmedValue = value.trim()
+
+      if (trimmedValue.length > 0 && trimmedValue.length < 3) {
+        setErroNome('O nome deve ter pelo menos 3 caracteres.')
+      } else {
+        setErroNome('')
+      }
+    }
+  }
 
   const removerHabit = (id) => {
-    console.log('Removendo hábito com id:', id)
-    setHabits(habits.filter(habit => habit.id !== id))
+    setHabits((currentHabits) => currentHabits.filter((habit) => habit.id !== id))
   }
 
   const adicionarHabit = (event) => {
     event.preventDefault()
 
-    if (!novoNome.trim()) {
+    if (!form.novoNome.trim()) {
       alert('Informe um nome para o hábito.')
+      nomeInputRef.current?.focus()
       return
     }
 
-    const novoHabit = {
-      id: Date.now(),
-      nome: novoNome,
-      descricao: novaDescricao,
-      meta: novaMeta,
-      ativo: true,
-      diasFeitos: 0,
-      categoria: novaCategoria || 'Geral',
+    if (erroNome) {
+      nomeInputRef.current?.focus()
+      return
     }
 
-    console.log('Novo hábito adicionado:', novoHabit)
-    setHabits([...habits, novoHabit])
+    const meta = Number(form.novaMeta)
+    const novoHabit = {
+      id: Date.now(),
+      nome: form.novoNome.trim(),
+      descricao: form.novaDescricao.trim(),
+      categoria: form.novaCategoria.trim() || 'Geral',
+      meta: meta >= 1 && meta <= 7 ? meta : 7,
+      ativo: true,
+      diasFeitos: 0,
+    }
 
-    // Limpar os campos após adicionar
-    setNovoNome('')
-    setNovaDescricao('')
-    setNovaCategoria('')
-    setNovaMeta(7)
+    setHabits((currentHabits) => [...currentHabits, novoHabit])
+    setForm(INITIAL_FORM)
+    setErroNome('')
+    nomeInputRef.current?.focus()
   }
+
+  const totalHabitos = habits.length
 
   return (
     <section>
@@ -56,18 +121,23 @@ function HabitList() {
             Nome do hábito *
             <input
               type="text"
-              value={novoNome}
-              onChange={(e) => setNovoNome(e.target.value)}
+              name="novoNome"
+              value={form.novoNome}
+              onChange={handleChange}
+              ref={nomeInputRef}
+              aria-invalid={Boolean(erroNome)}
             />
           </label>
+          {erroNome && <p style={{ color: 'red', fontSize: '0.8rem' }}>{erroNome}</p>}
         </div>
         <div>
           <label>
             Descrição
             <input
               type="text"
-              value={novaDescricao}
-              onChange={(e) => setNovaDescricao(e.target.value)}
+              name="novaDescricao"
+              value={form.novaDescricao}
+              onChange={handleChange}
             />
           </label>
         </div>
@@ -76,8 +146,9 @@ function HabitList() {
             Categoria
             <input
               type="text"
-              value={novaCategoria}
-              onChange={(e) => setNovaCategoria(e.target.value)}
+              name="novaCategoria"
+              value={form.novaCategoria}
+              onChange={handleChange}
             />
           </label>
         </div>
@@ -86,10 +157,11 @@ function HabitList() {
             Meta (dias por semana)
             <input
               type="number"
+              name="novaMeta"
               min="1"
               max="7"
-              value={novaMeta}
-              onChange={(e) => setNovaMeta(parseInt(e.target.value) || 7)}
+              value={form.novaMeta}
+              onChange={handleChange}
             />
           </label>
         </div>
@@ -97,9 +169,9 @@ function HabitList() {
       </form>
 
       <ul>
-        {habits.length === 0
+        {totalHabitos === 0
           ? <p>Nenhum hábito cadastrado ainda. Que tal começar?</p>
-          : <p>Você tem {habits.length} hábito(s) cadastrado(s).</p>
+          : <p>Você tem {totalHabitos} hábito(s) cadastrado(s).</p>
         }
 
         {habits.map((habit) => (
@@ -107,6 +179,7 @@ function HabitList() {
             key={habit.id}
             nome={habit.nome}
             descricao={habit.descricao}
+            categoria={habit.categoria}
             meta={habit.meta}
             ativo={habit.ativo}
             diasFeitos={habit.diasFeitos}

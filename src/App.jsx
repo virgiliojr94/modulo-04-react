@@ -24,18 +24,3 @@ function App() {
 
 
 export default App
-
-import { useState } from 'react'
-
-function Lampada() {
-  const [ligado, setLigado] = useState(false)
-
-  return (
-    <div>
-      <p>{ligado ? '💡 Ligada' : '🌑 Apagada'}</p>
-      <button onClick={() => setLigado(prev => !prev)}>
-        {ligado ? 'Desligar' : 'Ligar'}
-      </button>
-    </div>
-  )
-}
